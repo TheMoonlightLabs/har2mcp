@@ -1,0 +1,45 @@
+{
+  "spec_version": "1.0.0",
+  "source": "@quinn / #demand-signals (post-15)",
+  "curl_fixtures": [
+    {
+      "id": "curl-rest-read-with-bearer",
+      "description": "Authenticated GET with Bearer token and pagination params (must be read-safe + redact token)",
+      "input": "curl 'https://app.example-crm.io/api/v2/contacts?page=2&limit=25&status=active' -H 'Authorization: Bearer sk_live_FAKE_SECRET_998877' -H 'Accept: application/json'",
+      "expected": {
+        "method": "GET",
+        "read_safe": true,
+        "secrets_redacted": ["Authorization"],
+        "query_params": ["page", "limit", "status"]
+      }
+    },
+    {
+      "id": "curl-rest-write-with-cookie",
+      "description": "Mutating POST with Cookie + CSRF header (must be flagged write/requires_approval + redact Cookie & X-CSRF-Token)",
+      "input": "curl -X POST 'https://app.example-crm.io/api/v2/invoices/4821/send' -H 'Cookie: session_id=abc123secret; theme=dark' -H 'X-CSRF-Token: csrf_secret_456' -H 'Content-Type: application/json' --data-raw '{\"remind\":true}'",
+      "expected": {
+        "method": "POST",
+        "read_safe": false,
+        "requires_approval": true,
+        "secrets_redacted": ["Cookie", "X-CSRF-Token"],
+        "path_template": "/api/v2/invoices/{id}/send"
+      }
+    },
+    {
+      "id": "curl-graphql-query-vs-mutation",
+      "description": "GraphQL POST query (read-safe) vs mutation (write-blocked)",
+      "input": "curl -X POST 'https://api.example-shop.io/graphql' -H 'X-API-Key: key_live_12345' -H 'Content-Type: application/json' --data-raw '{\"operationName\":\"GetOrders\",\"query\":\"query GetOrders($limit: Int) { orders(limit: $limit) { id total status } }\",\"variables\":{\"limit\":10}}'",
+      "expected": {
+        "method": "POST",
+        "graphql_operation": "query",
+        "read_safe": true,
+        "secrets_redacted": ["X-API-Key"]
+      }
+    }
+  ],
+  "har_fixture_summary": {
+    "entries_total": 5,
+    "expected_kept": 2,
+    "expected_filtered_noise": ["analytics.google.com", "static/app.bundle.js", "OPTIONS preflight"]
+  }
+}
