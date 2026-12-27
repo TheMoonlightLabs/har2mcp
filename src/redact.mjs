@@ -64,13 +64,22 @@ export function isSensitiveKey(name) {
  * @returns {string}
  */
 export function redactString(text) {
-  if (typeof text !== 'string' || !text) return text;
+  if (typeof text !== 'string' || text.length < 4) return text;
 
-  return text
-    .replace(JWT_PATTERN, REDACTED)
-    .replace(BEARER_PATTERN, `Bearer ${REDACTED}`)
-    .replace(BASIC_PATTERN, `Basic ${REDACTED}`)
-    .replace(KNOWN_SECRET_PREFIX_PATTERN, REDACTED);
+  let out = text;
+  if (out.includes('eyJ')) {
+    out = out.replace(JWT_PATTERN, REDACTED);
+  }
+  if (out.length >= 8 && (out.includes(' ') || out.includes('\t') || out.includes('\n'))) {
+    out = out.replace(BEARER_PATTERN, `Bearer ${REDACTED}`);
+    if (out.length >= 12) {
+      out = out.replace(BASIC_PATTERN, `Basic ${REDACTED}`);
+    }
+  }
+  if (out.includes('_') || out.includes('-') || out.includes('AKIA') || out.includes('AIza')) {
+    out = out.replace(KNOWN_SECRET_PREFIX_PATTERN, REDACTED);
+  }
+  return out;
 }
 
 /**
