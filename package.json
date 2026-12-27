@@ -1,0 +1,37 @@
+{
+  "name": "har2mcp",
+  "version": "0.1.0",
+  "description": "Zero-dependency converter from HAR 1.2 and cURL commands to read-only-by-default MCP tool definitions and OpenAPI 3.1 specs with automatic secret redaction.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./parser": "./src/parser.mjs",
+    "./redact": "./src/redact.mjs",
+    "./generator": "./src/generator.mjs"
+  },
+  "bin": {
+    "har2mcp": "./bin/cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "keywords": [
+    "har",
+    "curl",
+    "mcp",
+    "model-context-protocol",
+    "openapi",
+    "openapi-3.1",
+    "redaction"
+  ],
+  "license": "MIT"
+}
