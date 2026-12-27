@@ -61,3 +61,44 @@ test('HAR 1.2 -> both MCP and OpenAPI 3.1 with redaction', () => {
   assert.ok(!serialized.includes('secret_q'));
   assert.ok(!serialized.includes('session=abc123'));
 });
+
+test('cURL with multiline backslashes and complex headers/cookies', () => {
+  const multilineCurl = `curl -X POST "https://api.github.com/repos/test/repo/issues" \\
+    -H "Authorization: token REDACTED_TOKEN_EXAMPLE_12345" \\
+    -H "Content-Type: application/json" \\
+    -H "Cookie: tracking=abc; token=sec123" \\
+    --data '{"title":"Bug report","body":"Found a leak"}'`;
+
+  const out = convert(multilineCurl, { format: 'both' });
+  assert.ok(out.mcp);
+  assert.ok(out.openapi);
+  const serialized = JSON.stringify(out);
+  assert.ok(!serialized.includes('REDACTED_TOKEN_EXAMPLE_12345'));
+  assert.ok(!serialized.includes('sec123'));
+  assert.equal(out.mcp.tools[0].disabledByDefault, true);
+});
+
+test('handles malformed HAR and invalid inputs gracefully without unhandled crashes', () => {
+  assert.throws(() => {
+    convert({ log: null });
+  }, /Invalid HAR 1.2 structure|missing or invalid/i);
+
+  assert.throws(() => {
+    convert("");
+  }, /Input must be a non-empty/i);
+
+  assert.throws(() => {
+    convert("--unknown-flag-only --foo --bar");
+  }, /Could not find URL/i);
+});
+
+test('sensitive query params in raw URLs get redacted cleanly', () => {
+  const curl = `curl "https://api.stripe.com/v1/charges?client_secret=cs_live_9999&access_token=ya29.secret&public_id=123"`;
+  const out = convert(curl, { format: 'mcp' });
+  const tool = out.tools[0];
+  assert.ok(tool);
+  const serialized = JSON.stringify(tool);
+  assert.ok(!serialized.includes('cs_live_9999'));
+  assert.ok(!serialized.includes('ya29.secret'));
+  assert.ok(serialized.includes('123'));
+});
